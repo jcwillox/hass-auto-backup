@@ -130,6 +130,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     if is_hassio(hass):
         handler = SupervisorHandler(getenv("SUPERVISOR"), async_get_clientsession(hass))
+        entry.async_on_unload(handler.async_close)
     else:
         handler = BackupHandler(hass, hass.data[DATA_MANAGER])
 

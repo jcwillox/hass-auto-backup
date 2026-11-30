@@ -81,9 +81,26 @@ class SupervisorHandler(HandlerBase):
 
     def __init__(self, ip: str, session: aiohttp.ClientSession) -> None:
         """Initialize Hass.io API."""
-        self._ip = ip
-        self._session = session
-        self._headers = {AUTHORIZATION: f"Bearer {getenv('SUPERVISOR_TOKEN')}"}
+        self._owns_session = False
+        if socket_path := getenv("SUPERVISOR_SOCKET"):
+            # Newer Supervisors expose a Unix socket that identifies the caller,
+            # no token needed. Using the token over TCP is deprecated.
+            self._session = aiohttp.ClientSession(
+                connector=aiohttp.UnixConnector(path=socket_path),
+                cookie_jar=aiohttp.DummyCookieJar(),
+            )
+            self._owns_session = True
+            self._base_url = "http://supervisor"
+            self._headers = {}
+        else:
+            self._session = session
+            self._base_url = f"http://{ip}"
+            self._headers = {AUTHORIZATION: f"Bearer {getenv('SUPERVISOR_TOKEN')}"}
+
+    async def async_close(self) -> None:
+        """Close the Unix socket session, if this handler created one."""
+        if self._owns_session:
+            await self._session.close()
 
     async def send_command(self, command, method="post", payload=None, timeout=10):
         """Send API command to Hass.io.
@@ -94,7 +111,7 @@ class SupervisorHandler(HandlerBase):
             async with asyncio.timeout(timeout):
                 request = await self._session.request(
                     method,
-                    f"http://{self._ip}{command}",
+                    f"{self._base_url}{command}",
                     json=payload,
                     headers=self._headers,
                     timeout=None,
@@ -151,7 +168,7 @@ class SupervisorHandler(HandlerBase):
             async with asyncio.timeout(timeout):
                 request = await self._session.request(
                     "get",
-                    f"http://{self._ip}{command}",
+                    f"{self._base_url}{command}",
                     headers=self._headers,
                     timeout=None,
                 )
