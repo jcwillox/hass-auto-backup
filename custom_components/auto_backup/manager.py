@@ -38,6 +38,7 @@ from .const import (
     CONF_AUTO_PURGE,
     CONF_BACKUP_TIMEOUT,
     STORAGE_KEY,
+    STORAGE_KEY_FILENAMES,
     STORAGE_VERSION,
     DEFAULT_BACKUP_FOLDERS,
     ATTR_INCLUDE,
@@ -47,6 +48,7 @@ from .const import (
     ATTR_ENCRYPTED,
     ATTR_EXCLUDE_DATABASE,
     ATTR_FILENAME,
+    ATTR_FILENAMES,
 )
 from .handlers import HassioAPIError, HandlerBase
 
@@ -62,9 +64,14 @@ class AutoBackup:
         self._backup_timeout = options[CONF_BACKUP_TIMEOUT] * 60
         self._state = 0
         self._snapshots = {}
+        # slug -> real filename of the backup, used when reporting purged backups
+        self._filenames: Dict[str, str] = {}
         self._supervised = is_hassio(hass)
         self._store = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{STORAGE_KEY}", encoder=JSONEncoder
+        )
+        self._filenames_store = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{STORAGE_KEY_FILENAMES}"
         )
 
     async def update_listener(self, hass, entry: ConfigEntry):
@@ -79,6 +86,10 @@ class AutoBackup:
         if data is not None:
             for slug, expiry in data.items():
                 self._snapshots[slug] = datetime.fromisoformat(expiry)
+
+        filenames = await self._filenames_store.async_load()
+        if filenames is not None:
+            self._filenames = dict(filenames)
 
     @property
     def monitored(self):
@@ -301,8 +312,10 @@ class AutoBackup:
                 self._snapshots[slug] = datetime.now(timezone.utc) + timedelta(
                     days=float(keep_days)
                 )
-                # write snapshot expiry to storage
+                self._filenames[slug] = filename
+                # write snapshot expiry and filename to storage
                 await self._store.async_save(self._snapshots)
+                await self._filenames_store.async_save(self._filenames)
 
             # download backup to location if specified
             if download_paths:
@@ -326,27 +339,42 @@ class AutoBackup:
 
     async def purge_backups(self):
         """Purge expired backups from the Supervisor."""
-        purged = [
-            slug
-            for slug in self.get_purgeable_snapshots()
-            if await self._purge_snapshot(slug)
-        ]
+        purged: List[str] = []
+        filenames: List[str] = []
+        for slug in self.get_purgeable_snapshots():
+            # resolve the filename before the backup is removed
+            filename = await self._get_backup_filename(slug)
+            if await self._purge_snapshot(slug, filename):
+                purged.append(slug)
+                filenames.append(filename)
 
         if purged:
             _LOGGER.info(
                 "Purged %s backups: %s",
                 len(purged),
-                purged,
+                ", ".join(f"{f} ({s})" for s, f in zip(purged, filenames)),
             )
-            self._hass.bus.async_fire(EVENT_BACKUPS_PURGED, {"backups": purged})
+            self._hass.bus.async_fire(
+                EVENT_BACKUPS_PURGED, {"backups": purged, ATTR_FILENAMES: filenames}
+            )
             # write updated snapshots list to storage
             await self._store.async_save(self._snapshots)
+            await self._filenames_store.async_save(self._filenames)
         else:
             _LOGGER.debug("No backups required purging.")
 
-    async def _purge_snapshot(self, slug):
+    async def _get_backup_filename(self, slug: str) -> str:
+        """Return the real filename of a backup."""
+        filename = self._filenames.get(slug)
+        if not filename:
+            # backups tracked before filenames were stored
+            filename = await self._handler.get_backup_filename(slug)
+        # the supervisor stores backups as `<slug>.tar` by default
+        return filename or f"{slug}.tar"
+
+    async def _purge_snapshot(self, slug, filename=None):
         """Purge an individual snapshot from Hass.io."""
-        _LOGGER.debug("Attempting to remove backup: %s", slug)
+        _LOGGER.debug("Attempting to remove backup: %s (%s)", filename, slug)
         try:
             await self._handler.remove_backup(slug)
         except HassioAPIError as err:
@@ -356,8 +384,9 @@ class AutoBackup:
             else:
                 _LOGGER.error(message, err)
                 return False
-        # remove snapshot expiry.
+        # remove snapshot expiry and filename.
         self._snapshots.pop(slug, None)
+        self._filenames.pop(slug, None)
         return True
 
     def async_download_backup(self, name, slug, backup_path):

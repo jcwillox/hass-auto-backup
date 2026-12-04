@@ -23,6 +23,7 @@ EVENT_BACKUP_FAILED = f"{DOMAIN}.backup_failed"
 EVENT_BACKUPS_PURGED = f"{DOMAIN}.purged_backups"
 
 STORAGE_KEY = "snapshots_expiry"
+STORAGE_KEY_FILENAMES = "snapshots_filename"
 STORAGE_VERSION = 1
 
 ATTR_KEEP_DAYS = "keep_days"
@@ -44,6 +45,7 @@ ATTR_MONITORED = "monitored_backups"
 ATTR_ERROR = "error"
 ATTR_SLUG = "slug"
 ATTR_FILENAME = "filename"
+ATTR_FILENAMES = "filenames"
 
 DEFAULT_BACKUP_FOLDERS = {
     "ssl": "ssl",

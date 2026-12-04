@@ -68,6 +68,10 @@ class HandlerBase:
         """
         raise NotImplementedError
 
+    async def get_backup_filename(self, slug: str) -> Optional[str]:
+        """Return the filename of an existing backup, if it can be determined."""
+        return None
+
     async def download_backup(
         self, slug: str, destination: str, timeout: int = DEFAULT_BACKUP_TIMEOUT_SECONDS
     ):
@@ -217,6 +221,15 @@ class BackupHandler(HandlerBase):
 
     async def remove_backup(self, slug):
         await self._manager.async_delete_backup(slug)
+
+    async def get_backup_filename(self, slug: str) -> Optional[str]:
+        try:
+            agent_id = list(self._manager.local_backup_agents)[0]
+            agent = self._manager.local_backup_agents[agent_id]
+            return agent.get_backup_path(slug).name
+        except Exception as err:  # backup may no longer exist
+            _LOGGER.debug("Could not determine filename of backup %s: %s", slug, err)
+            return None
 
     async def download_backup(
         self, slug: str, destination: str, timeout: int = DEFAULT_BACKUP_TIMEOUT_SECONDS
