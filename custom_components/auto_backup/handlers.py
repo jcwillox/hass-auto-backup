@@ -10,21 +10,14 @@ import aiofiles
 import aiohttp
 from aiohttp.hdrs import AUTHORIZATION
 from homeassistant.components.backup.manager import BackupManager
-
-try:
-    from homeassistant.components.hassio.const import (  # HA 2026.5+
-        ATTR_PASSWORD,
-        ATTR_HOMEASSISTANT_EXCLUDE_DATABASE,
-    )
-except ImportError:
-    from homeassistant.components.hassio import (  # HA < 2026.5
-        ATTR_PASSWORD,
-        ATTR_HOMEASSISTANT_EXCLUDE_DATABASE,
-    )
 from homeassistant.const import ATTR_NAME
 from homeassistant.core import HomeAssistant
 
-from .const import DEFAULT_BACKUP_TIMEOUT_SECONDS
+from .const import (
+    ATTR_HOMEASSISTANT_EXCLUDE_DATABASE,
+    ATTR_PASSWORD,
+    DEFAULT_BACKUP_TIMEOUT_SECONDS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
