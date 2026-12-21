@@ -6,19 +6,6 @@ from os import getenv
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 from homeassistant.components.backup.const import DATA_MANAGER
-
-try:
-    from homeassistant.components.hassio.const import (  # HA 2026.5+
-        ATTR_FOLDERS,
-        ATTR_ADDONS,
-        ATTR_PASSWORD,
-    )
-except ImportError:
-    from homeassistant.components.hassio import (  # HA < 2026.5
-        ATTR_FOLDERS,
-        ATTR_ADDONS,
-        ATTR_PASSWORD,
-    )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_NAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -36,6 +23,9 @@ from .const import (
     ATTR_INCLUDE_FOLDERS,
     ATTR_EXCLUDE_ADDONS,
     ATTR_EXCLUDE_FOLDERS,
+    ATTR_FOLDERS,
+    ATTR_ADDONS,
+    ATTR_PASSWORD,
     SERVICE_BACKUP,
     SERVICE_BACKUP_FULL,
     SERVICE_BACKUP_PARTIAL,
