@@ -8,10 +8,13 @@ from typing import Dict, List, Optional
 
 import aiofiles
 import aiohttp
-from aiohttp.hdrs import AUTHORIZATION
+from aiohttp.hdrs import AUTHORIZATION, USER_AGENT
 from homeassistant.components.backup.manager import BackupManager
 from homeassistant.const import ATTR_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import aiohttp_client
+from homeassistant.helpers.aiohttp_client import SERVER_SOFTWARE, HassClientResponse
+from homeassistant.helpers.json import json_dumps
 
 from .const import (
     ATTR_HOMEASSISTANT_EXCLUDE_DATABASE,
@@ -22,6 +25,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 CHUNK_SIZE = 64 * 1024  # 64 KB
+MAXIMUM_HEADER_SIZE = getattr(aiohttp_client, "MAXIMUM_HEADER_SIZE", 65536)
 
 
 class HassioAPIError(RuntimeError):
@@ -80,10 +84,15 @@ class SupervisorHandler(HandlerBase):
             # no token needed. Using the token over TCP is deprecated.
             self._session = aiohttp.ClientSession(
                 connector=aiohttp.UnixConnector(path=socket_path),
+                json_serialize=json_dumps,
+                response_class=HassClientResponse,
+                headers={USER_AGENT: SERVER_SOFTWARE},
                 cookie_jar=aiohttp.DummyCookieJar(),
+                max_line_size=MAXIMUM_HEADER_SIZE,
+                max_field_size=MAXIMUM_HEADER_SIZE,
             )
             self._owns_session = True
-            self._base_url = "http://supervisor"
+            self._base_url = "http://localhost"
             self._headers = {}
         else:
             self._session = session
