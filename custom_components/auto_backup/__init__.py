@@ -7,7 +7,7 @@ import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 from homeassistant.components.backup.const import DATA_MANAGER
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_NAME, Platform
+from homeassistant.const import ATTR_NAME, EVENT_HOMEASSISTANT_CLOSE, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.hassio import is_hassio
@@ -120,6 +120,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     if is_hassio(hass):
         handler = SupervisorHandler(getenv("SUPERVISOR"), async_get_clientsession(hass))
+        entry.async_on_unload(handler.async_close)
+
+        async def _async_close_supervisor(_event) -> None:
+            await handler.async_close()
+
+        entry.async_on_unload(
+            hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_CLOSE, _async_close_supervisor
+            )
+        )
     else:
         handler = BackupHandler(hass, hass.data[DATA_MANAGER])
 
