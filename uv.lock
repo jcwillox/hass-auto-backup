@@ -63,16 +63,16 @@ wheels = [
 
 [[package]]
 name = "aiohasupervisor"
-version = "0.6.0"
+version = "0.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "mashumaro" },
     { name = "orjson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/55/76/24e578dcf937b27017befb2fc2402565810a7716cdd43abbb8cefc2f425c/aiohasupervisor-0.6.0.tar.gz", hash = "sha256:debee1dc3b99114f5b653959cb828a74a13181011cae3ac013ae9aefb0cda062", size = 47453, upload-time = "2026-07-20T15:15:23.821Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2e/e6/9a8d6bd02f2dca797278d20c97c8e7ca4cb0087139c7cb0ea22203471911/aiohasupervisor-0.12.0.tar.gz", hash = "sha256:a050efe509c6f6a0d9d4948355e767756f62c12f5a340fa04abe9836ac5e181f", size = 76557, upload-time = "2026-12-29T14:46:50.303Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a2/0d/71721a72bf81c00039c147b5f2dba913213de526940f82c697fbeed65ee7/aiohasupervisor-0.6.0-py3-none-any.whl", hash = "sha256:6f78f474160e6f90fda1879f0fe7d341d8cfd5f69eec4cb0cb60483816f73d60", size = 42596, upload-time = "2026-07-20T15:15:22.604Z" },
+    { url = "https://files.pythonhosted.org/packages/23/0b/a98ec892888b52cac72c2e61fc4b7e403252bbe723c8e92ad53be1559f6a/aiohasupervisor-0.12.0-py3-none-any.whl", hash = "sha256:6eeec1c9bfaa7df39795643ccffc4099b970af63e29e5600990fa9982d654bfe", size = 57005, upload-time = "2026-12-29T14:46:49.088Z" },
 ]
 
 [[package]]
@@ -1016,7 +1016,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "aiohasupervisor", specifier = "==0.6.0" },
+    { name = "aiohasupervisor", specifier = "==0.12.0" },
     { name = "black", specifier = ">=26.10.0" },
     { name = "colorlog", specifier = ">=6.12.0" },
     { name = "pytest", specifier = ">=9.1.1" },
